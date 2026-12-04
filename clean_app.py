@@ -180,6 +180,8 @@ def render_live_terminal():
             if not act.get("trailed"): act["trailed"] = True; send_tg(f"SL TRAILED: {act['sym']} SL={act['sl']}")
     ema_v = round(float(df_c.iloc[-1]["ema20"]), 2) if not df_c.empty else 0.0
     rsi_v = round(float(df_c.iloc[-1]["rsi"]), 1) if not df_c.empty and pd.notna(df_c.iloc[-1]["rsi"]) else 0.0
+    rpnl = round(sum(float(x.get("net_pnl", 0)) for x in S["trades"]), 2)
+    bal = round(25000.0 + rpnl, 2)
     m1, m2, m3, m4 = st.columns(4)
     m1.markdown(f"<div class='card'><div class='lbl'>Selected Live Price</div><div class='val' style='color:#38BDF8;'>Rs {spot_ltp:,.2f}</div><div class='sub'>H: {day_high:,.2f} - L: {day_low:,.2f}</div></div>", unsafe_allow_html=True)
     m2.markdown(f"<div class='card'><div class='lbl'>Key Levels (SMC)</div><div class='val' style='color:#10B981;'>Sup: {sup} - Res: {res}</div><div class='sub'>EMA20: {ema_v} - RSI: {rsi_v}</div></div>", unsafe_allow_html=True)
