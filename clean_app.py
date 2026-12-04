@@ -1,3 +1,15 @@
+import os, urllib.request, urllib.parse
+def get_sec(k, d=""):
+    try:
+        sec = getattr(st, "secrets")
+        if k in sec: return sec[k]
+    except Exception: pass
+    return os.environ.get(k, d)
+def send_tg(m):
+    tk, ch = get_sec("TG_TOKEN"), get_sec("TG_CHAT")
+    if tk and ch:
+        try: urllib.request.urlopen(f"https://telegram.org{tk}/sendMessage", data=urllib.parse.urlencode({"chat_id":ch,"text":m}).encode(), timeout=4)
+        except Exception: pass
 import streamlit.components.v1 as components
 from streamlit_lightweight_charts import renderLightweightCharts
 import time, csv, os, re, json, pyotp
@@ -17,10 +29,10 @@ def get_credentials():
     try:
         if "ANGEL_API_KEY" in st.secrets:
             return {
-                "api": st.secrets["ANGEL_API_KEY"],
-                "cid": st.secrets["ANGEL_CLIENT_ID"],
-                "pin": st.secrets["ANGEL_MPIN"],
-                "totp": st.secrets["ANGEL_TOTP_SECRET"],
+                "api": get_sec("ANGEL_API_KEY"),
+                "cid": get_sec("ANGEL_CLIENT_ID"),
+                "pin": get_sec("ANGEL_MPIN"),
+                "totp": get_sec("ANGEL_TOTP_SECRET"),
             }
     except Exception:
         pass
@@ -74,6 +86,10 @@ def log_trade(row):
         w.writerow(row)
 
 st.set_page_config(page_title="India Cloud AI Trading Pro", page_icon="📈", layout="wide")
+if S.get("hard_locked", False):
+    st.error("BOT HARD LOCKED (2 SL or 1 Target Hit Today). Waiting for manual permission!")
+    if st.button("UNLOCK BOT (Grant Permission for Next Trade)", use_container_width=True):
+        S["manual_unlock_" + ist_now().strftime("%Y-%m-%d")] = True; S["hard_locked"] = False; st.rerun()
 st.markdown("""
 <style>
     .stApp{background:#090D16;color:#FFF;} header,footer,#MainMenu{visibility:hidden;} html,body,[data-testid="stAppViewContainer"]{overscroll-behavior-y:contain !important;} *{opacity:1 !important;transition:none !important;} .stButton>button{background:#1E293B !important;color:#F8FAFC !important;border:1px solid #38BDF8 !important;font-weight:700 !important;}
@@ -142,6 +158,24 @@ def calc_ind(df):
     return df, {"P": p}
 
 def fetch_realtime():
+    S["bal"] = round(25000.0 + sum(float(x.get("net_pnl", x.get("pnl", 0))) for x in S["history"]), 2)
+    _n = ist_now(); _td = _n.strftime("%Y-%m-%d")
+    if _n.weekday() < 5 and _n.hour == 8 and _n.minute == 45 and S.get("morn_sent") != _td:
+        send_tg(f"08:45 AM IST PRE-MARKET ALERT ({_td}): India Cloud AI Pro Ready on Render!"); S["morn_sent"] = _td
+    _th = [x for x in S["history"] if str(x.get("date","")) == _td]
+    _sl_c = sum(1 for x in _th if "SL" in str(x.get("status","")))
+    _tg_c = sum(1 for x in _th if "TARGET" in str(x.get("status","")))
+    S["hard_locked"] = ((_sl_c >= 2 or _tg_c >= 1) and not S.get("manual_unlock_" + _td, False))
+    if S["active"] is not None:
+        _act = S["active"]; _e, _sl0, _tg0 = float(_act["entry"]), float(_act["SL"]), float(_act["tgt"])
+        _lv = float(_act.get("live", _e)); _hf = abs(_tg0 - _e) * 0.5
+        if _tg0 > _e and (_lv - _e) >= _hf and _sl0 < (_e + 1.5):
+            _act["SL"] = round(_e + 1.5, 2)
+            if not _act.get("trailed"): _act["trailed"] = True; send_tg(f"SL TRAILED TO BREAKEVEN: {_act.get('symbol','TRADE')} Safe SL = {_act['SL']}")
+        elif _tg0 < _e and (_e - _lv) >= _hf and _sl0 > (_e - 1.5):
+            _act["SL"] = round(_e - 1.5, 2)
+            if not _act.get("trailed"): _act["trailed"] = True; send_tg(f"SL TRAILED TO BREAKEVEN: {_act.get('symbol','TRADE')} Safe SL = {_act['SL']}")
+
     if not do_login(): return
     smart, now, sel, custom = S["smart"], ist_now(), S["selected"], S["custom_stock"].strip().upper()
     S["tick_cnt"] += 1
