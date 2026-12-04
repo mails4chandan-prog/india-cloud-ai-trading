@@ -17,10 +17,10 @@ def get_credentials():
     try:
         if "ANGEL_API_KEY" in st.secrets:
             return {
-                "api": _env_sec("ANGEL_API_KEY"),
-                "cid": _env_sec("ANGEL_CLIENT_ID"),
-                "pin": _env_sec("ANGEL_MPIN"),
-                "totp": _env_sec("ANGEL_TOTP_SECRET"),
+                "api": st.secrets["ANGEL_API_KEY"],
+                "cid": st.secrets["ANGEL_CLIENT_ID"],
+                "pin": st.secrets["ANGEL_MPIN"],
+                "totp": st.secrets["ANGEL_TOTP_SECRET"],
             }
     except Exception:
         pass
@@ -74,15 +74,6 @@ def log_trade(row):
         w.writerow(row)
 
 st.set_page_config(page_title="India Cloud AI Trading Pro", page_icon="📈", layout="wide")
-import os
-def _env_sec(k, d=''):
-    m = {'API_KEY':'ANGEL_API_KEY','ANGEL_API_KEY':'API_KEY','CLIENT_ID':'ANGEL_CLIENT_ID','ANGEL_CLIENT_ID':'CLIENT_ID','PASSWORD':'ANGEL_PASSWORD','ANGEL_PASSWORD':'PASSWORD','TOTP_SECRET':'ANGEL_TOTP_SECRET','ANGEL_TOTP_SECRET':'TOTP_SECRET'}
-    for kk in (k, m.get(k,'')):
-        if kk and os.environ.get(kk): return os.environ.get(kk).strip()
-        try:
-            if kk and kk in st.secrets: return str(st.secrets[kk]).strip()
-        except Exception: pass
-    return d
 st.markdown("""
 <style>
     .stApp{background:#090D16;color:#FFF;} header,footer,#MainMenu{visibility:hidden;} html,body,[data-testid="stAppViewContainer"]{overscroll-behavior-y:contain !important;} *{opacity:1 !important;transition:none !important;} .stButton>button{background:#1E293B !important;color:#F8FAFC !important;border:1px solid #38BDF8 !important;font-weight:700 !important;}
@@ -103,7 +94,7 @@ def get_state():
         "free": 25000.0, "used": 0.0, "spot": 0.0, "pcr": 0.0,
         "ce": 0.0, "pe": 0.0, "ce_s": "-", "pe_s": "-", "ce_tok": "", "pe_tok": "",
         "oc": [], "candles": None, "cpr": {}, "active": None, "trades": 0, "tick_cnt": 0,
-        "mcx_cache": {}, "msg": "Cloud Ready — Real Brokerage (₹20+₹20) & GST Active"
+        "mcx_cache": ("", "NATGASMINI"), "msg": "Cloud Ready — Real Brokerage (₹20+₹20) & GST Active"
     }
     if os.path.isfile(STATE_FILE):
         try:
@@ -119,7 +110,7 @@ INSTRUMENTS = {
     "Nifty 50 (Options)": {"exch": "NSE", "tok": "99926000", "type": "INDEX", "opt_exch": "NFO", "sym": "NIFTY", "step": 50, "lot": 65, "min_sl": 12.0, "max_sl": 25.0},
     "Bank Nifty (Options)": {"exch": "NSE", "tok": "99926009", "type": "INDEX", "opt_exch": "NFO", "sym": "BANKNIFTY", "step": 100, "lot": 30, "min_sl": 25.0, "max_sl": 45.0},
     "Sensex (Options)": {"exch": "BSE", "tok": "99919000", "type": "INDEX", "opt_exch": "BFO", "sym": "SENSEX", "step": 100, "lot": 20, "min_sl": 30.0, "max_sl": 55.0},
-    "Natural Gas Mini (MCX)": {"exch": "MCX", "tok": "AUTO_MCX", "type": "MCX", "sym": "NATGASMINI", "lot": 250}, "Gold Mini (MCX)": {"exch": "MCX", "tok": "AUTO_MCX", "type": "MCX", "sym": "GOLDM", "lot": 100}, "Silver Mini (MCX)": {"exch": "MCX", "tok": "AUTO_MCX", "type": "MCX", "sym": "SILVERM", "lot": 5}, "Crude Oil Mini (MCX)": {"exch": "MCX", "tok": "AUTO_MCX", "type": "MCX", "sym": "CRUDEOILM", "lot": 10}, "Copper (MCX)": {"exch": "MCX", "tok": "AUTO_MCX", "type": "MCX", "sym": "COPPER", "lot": 2500}, "Zinc (MCX)": {"exch": "MCX", "tok": "AUTO_MCX", "type": "MCX", "sym": "ZINC", "lot": 5000},
+    "Natural Gas Mini (MCX)": {"exch": "MCX", "tok": "AUTO_MCX", "type": "MCX", "sym": "NATGASMINI", "lot": 250},
     "RELIANCE (NSE Stock)": {"exch": "NSE", "tok": "2885", "type": "STOCK", "sym": "RELIANCE-EQ", "lot": 15},
     "HDFCBANK (NSE Stock)": {"exch": "NSE", "tok": "1333", "type": "STOCK", "sym": "HDFCBANK-EQ", "lot": 15},
     "SBIN (NSE Stock)": {"exch": "NSE", "tok": "3045", "type": "STOCK", "sym": "SBIN-EQ", "lot": 25},
@@ -167,8 +158,8 @@ def fetch_realtime():
             exch, tok, label, lot, inst_type = info["exch"], info["tok"], info["sym"], info["lot"], info["type"]
             if tok == "AUTO_MCX":
                 if not S["mcx_cache"][0]:
-                    _ms = cfg.get("sym", "NATGASMINI"); mcx_list = (smart.searchScrip("MCX", _ms).get("data") or [])
-                    futs = [x for x in mcx_list if re.search(rf"{_ms}\d{{2}}[A-Z]{{3}}\d{{2}}FUT$", x.get("tradingsymbol", ""))]
+                    mcx_list = (smart.searchScrip("MCX", "NATGASMINI").get("data") or []) + (smart.searchScrip("MCX", "NATURALGAS").get("data") or [])
+                    futs = [x for x in mcx_list if re.search(r"NATGASMINI\d{2}[A-Z]{3}\d{2}FUT$", x.get("tradingsymbol", ""))]
                     if futs:
                         futs.sort(key=lambda x: pd.to_datetime(re.search(r"(\d{2}[A-Z]{3}\d{2})", x["tradingsymbol"]).group(1), format="%d%b%y"))
                         S["mcx_cache"] = (str(futs[0]["symboltoken"]), futs[0]["tradingsymbol"])
