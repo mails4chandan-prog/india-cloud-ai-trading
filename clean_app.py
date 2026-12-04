@@ -163,14 +163,14 @@ def fetch_realtime():
     _tg_c = sum(1 for x in _th if "TARGET" in str(x.get("status","")))
     S["hard_locked"] = ((_sl_c >= 2 or _tg_c >= 1) and not S.get("manual_unlock_" + _td, False))
     if S["active"] is not None:
-        _act = S["active"]; _e, _sl0, _tg0 = float(_act["entry"]), float(_act["SL"]), float(_act["tgt"])
+        _act = S["active"]; _e, _sl0, _tg0 = float(_act["entry"]), float(_act.get("sl", _act.get("SL", _e))), float(_act["tgt"])
         _lv = float(_act.get("live", _e)); _hf = abs(_tg0 - _e) * 0.5
         if _tg0 > _e and (_lv - _e) >= _hf and _sl0 < (_e + 1.5):
-            _act["SL"] = round(_e + 1.5, 2)
-            if not _act.get("trailed"): _act["trailed"] = True; send_tg(f"SL TRAILED TO BREAKEVEN: {_act.get('symbol','TRADE')} Safe SL = {_act['SL']}")
+            _act["sl"] = round(_e + 1.5, 2)
+            if not _act.get("trailed"): _act["trailed"] = True; send_tg(f"SL TRAILED TO BREAKEVEN: {_act.get('symbol','TRADE')} Safe SL = {_act.get('sl', _e)}")
         elif _tg0 < _e and (_e - _lv) >= _hf and _sl0 > (_e - 1.5):
-            _act["SL"] = round(_e - 1.5, 2)
-            if not _act.get("trailed"): _act["trailed"] = True; send_tg(f"SL TRAILED TO BREAKEVEN: {_act.get('symbol','TRADE')} Safe SL = {_act['SL']}")
+            _act["sl"] = round(_e - 1.5, 2)
+            if not _act.get("trailed"): _act["trailed"] = True; send_tg(f"SL TRAILED TO BREAKEVEN: {_act.get('symbol','TRADE')} Safe SL = {_act.get('sl', _e)}")
 
     if not do_login(): return
     smart, now, sel, custom = S["smart"], ist_now(), S["selected"], S["custom_stock"].strip().upper()
