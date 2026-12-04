@@ -86,10 +86,6 @@ def log_trade(row):
         w.writerow(row)
 
 st.set_page_config(page_title="India Cloud AI Trading Pro", page_icon="📈", layout="wide")
-if S.get("hard_locked", False):
-    st.error("BOT HARD LOCKED (2 SL or 1 Target Hit Today). Waiting for manual permission!")
-    if st.button("UNLOCK BOT (Grant Permission for Next Trade)", use_container_width=True):
-        S["manual_unlock_" + ist_now().strftime("%Y-%m-%d")] = True; S["hard_locked"] = False; st.rerun()
 st.markdown("""
 <style>
     .stApp{background:#090D16;color:#FFF;} header,footer,#MainMenu{visibility:hidden;} html,body,[data-testid="stAppViewContainer"]{overscroll-behavior-y:contain !important;} *{opacity:1 !important;transition:none !important;} .stButton>button{background:#1E293B !important;color:#F8FAFC !important;border:1px solid #38BDF8 !important;font-weight:700 !important;}
@@ -354,6 +350,10 @@ def fetch_realtime():
 
 if not S["logged_in"]: do_login()
 if S.get("alert"): st.success(S["alert"]) if "TARGET" in S["alert"] else st.error(S["alert"])
+if S.get("hard_locked", False):
+    st.error("BOT HARD LOCKED (2 SL or 1 Target Hit Today). Waiting for manual permission!")
+    if st.button("UNLOCK BOT (Grant Permission for Next Trade)", use_container_width=True):
+        S["manual_unlock_" + ist_now().strftime("%Y-%m-%d")] = True; S["hard_locked"] = False; st.rerun()
 st.markdown(f"<div class='{'on' if S['bot_run'] else 'box'}'><h3 style='margin:0;'>☁️ INDIA CLOUD AI TRADING PRO {'🟢 LIVE (3s)' if S['bot_run'] else '🔵 STANDBY'}</h3><div style='font-size:13px;'>{S['msg']}</div></div>", unsafe_allow_html=True)
 
 sel_col1, sel_col2 = st.columns([2, 1])
