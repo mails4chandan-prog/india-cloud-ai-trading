@@ -17,10 +17,10 @@ def get_credentials():
     try:
         if "ANGEL_API_KEY" in st.secrets:
             return {
-                "api": st.secrets["ANGEL_API_KEY"],
-                "cid": st.secrets["ANGEL_CLIENT_ID"],
-                "pin": st.secrets["ANGEL_MPIN"],
-                "totp": st.secrets["ANGEL_TOTP_SECRET"],
+                "api": _env_sec("ANGEL_API_KEY"),
+                "cid": _env_sec("ANGEL_CLIENT_ID"),
+                "pin": _env_sec("ANGEL_MPIN"),
+                "totp": _env_sec("ANGEL_TOTP_SECRET"),
             }
     except Exception:
         pass
@@ -74,6 +74,15 @@ def log_trade(row):
         w.writerow(row)
 
 st.set_page_config(page_title="India Cloud AI Trading Pro", page_icon="📈", layout="wide")
+import os
+def _env_sec(k, d=''):
+    m = {'API_KEY':'ANGEL_API_KEY','ANGEL_API_KEY':'API_KEY','CLIENT_ID':'ANGEL_CLIENT_ID','ANGEL_CLIENT_ID':'CLIENT_ID','PASSWORD':'ANGEL_PASSWORD','ANGEL_PASSWORD':'PASSWORD','TOTP_SECRET':'ANGEL_TOTP_SECRET','ANGEL_TOTP_SECRET':'TOTP_SECRET'}
+    for kk in (k, m.get(k,'')):
+        if kk and os.environ.get(kk): return os.environ.get(kk).strip()
+        try:
+            if kk and kk in st.secrets: return str(st.secrets[kk]).strip()
+        except Exception: pass
+    return d
 st.markdown("""
 <style>
     .stApp{background:#090D16;color:#FFF;} header,footer,#MainMenu{visibility:hidden;} html,body,[data-testid="stAppViewContainer"]{overscroll-behavior-y:contain !important;} *{opacity:1 !important;transition:none !important;} .stButton>button{background:#1E293B !important;color:#F8FAFC !important;border:1px solid #38BDF8 !important;font-weight:700 !important;}
