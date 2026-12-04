@@ -124,7 +124,7 @@ def analyze_smc(df):
         return df, {"side": "SELL", "entry": round(float(last["close"]), 2), "sl": sl, "tgt": tgt, "reason": f"{tag} - Resistance SL ({res})"}, sup, res, tag
     return df, None, sup, res, tag
 
-st.markdown("<style>.stApp{background:#070B14;color:#F8FAFC;}.hdr-box{background:linear-gradient(90deg,#064E3B,#065F46);padding:14px 20px;border-radius:12px;border:1px solid #10B981;margin-bottom:12px;}.card{background:#0F172A;border:1px solid #1E293B;border-radius:10px;padding:12px 16px;}.lbl{font-size:11px;color:#94A3B8;text-transform:uppercase;}.val{font-size:20px;font-weight:700;color:#F8FAFC;margin-top:2px;}.sub{font-size:12px;color:#38BDF8;margin-top:3px;}</style>", unsafe_allow_html=True)
+st.markdown("<style>.stApp{background:#070B14;color:#F8FAFC;} label,p,span{color:#E2E8F0 !important;} .stButton>button{background:#1E293B !important;color:#FFFFFF !important;border:1px solid #38BDF8 !important;font-weight:700 !important;}.hdr-box{background:linear-gradient(90deg,#064E3B,#065F46);padding:14px 20px;border-radius:12px;border:1px solid #10B981;margin-bottom:12px;}.card{background:#0F172A;border:1px solid #1E293B;border-radius:10px;padding:12px 16px;}.lbl{font-size:11px;color:#94A3B8;text-transform:uppercase;}.val{font-size:20px;font-weight:700;color:#F8FAFC;margin-top:2px;}.sub{font-size:12px;color:#38BDF8;margin-top:3px;}</style>", unsafe_allow_html=True)
 now = ist_now(); td = now.strftime("%Y-%m-%d")
 if now.weekday() < 5 and now.hour == 8 and now.minute == 45 and S.get("morn_sent") != td:
     send_tg(f"08:45 AM IST PRE-MARKET ALERT ({td}): India Cloud AI Pro Ready!"); S["morn_sent"] = td; save_state(S)
@@ -178,6 +178,8 @@ def render_live_terminal():
         elif act["side"] == "SELL" and (e_p - spot_ltp) >= half and sl_p > round(e_p - 1.5, 2):
             act["sl"] = round(e_p - 1.5, 2)
             if not act.get("trailed"): act["trailed"] = True; send_tg(f"SL TRAILED: {act['sym']} SL={act['sl']}")
+    ema_v = round(float(df_c.iloc[-1]["ema20"]), 2) if not df_c.empty else 0.0
+    rsi_v = round(float(df_c.iloc[-1]["rsi"]), 1) if not df_c.empty and pd.notna(df_c.iloc[-1]["rsi"]) else 0.0
     m1, m2, m3, m4 = st.columns(4)
     m1.markdown(f"<div class='card'><div class='lbl'>Selected Live Price</div><div class='val' style='color:#38BDF8;'>Rs {spot_ltp:,.2f}</div><div class='sub'>H: {day_high:,.2f} - L: {day_low:,.2f}</div></div>", unsafe_allow_html=True)
     m2.markdown(f"<div class='card'><div class='lbl'>Key Levels (SMC)</div><div class='val' style='color:#10B981;'>Sup: {sup} - Res: {res}</div><div class='sub'>EMA20: {ema_v} - RSI: {rsi_v}</div></div>", unsafe_allow_html=True)
