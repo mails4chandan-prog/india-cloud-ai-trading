@@ -154,11 +154,11 @@ def calc_ind(df):
     return df, {"P": p}
 
 def fetch_realtime():
-    S["bal"] = round(25000.0 + sum(float(x.get("net_pnl", x.get("pnl", 0))) for x in S["history"]), 2)
+    S["bal"] = round(25000.0 + sum(float(x.get("net_pnl", x.get("pnl", 0))) for x in S.get("trades", S.get("history", []))), 2)
     _n = ist_now(); _td = _n.strftime("%Y-%m-%d")
     if _n.weekday() < 5 and _n.hour == 8 and _n.minute == 45 and S.get("morn_sent") != _td:
         send_tg(f"08:45 AM IST PRE-MARKET ALERT ({_td}): India Cloud AI Pro Ready on Render!"); S["morn_sent"] = _td
-    _th = [x for x in S["history"] if str(x.get("date","")) == _td]
+    _th = [x for x in S.get("trades", S.get("history", [])) if str(x.get("date","")) == _td]
     _sl_c = sum(1 for x in _th if "SL" in str(x.get("status","")))
     _tg_c = sum(1 for x in _th if "TARGET" in str(x.get("status","")))
     S["hard_locked"] = ((_sl_c >= 2 or _tg_c >= 1) and not S.get("manual_unlock_" + _td, False))
