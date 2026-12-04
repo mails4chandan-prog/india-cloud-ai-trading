@@ -163,7 +163,7 @@ def fetch_realtime():
     _tg_c = sum(1 for x in _th if "TARGET" in str(x.get("status","")))
     S["hard_locked"] = ((_sl_c >= 2 or _tg_c >= 1) and not S.get("manual_unlock_" + _td, False))
     if S["active"] is not None:
-        _act = S["active"]; _e, _sl0, _tg0 = float(_act["entry"]), float(_act.get("sl", _act.get("SL", _e))), float(_act["tgt"])
+        _act = S["active"]; _e = float(_act["entry"]); _sl0 = float(_act.get("sl", _act.get("SL", _e))); _tg0 = float(_act["tgt"])
         _lv = float(_act.get("live", _e)); _hf = abs(_tg0 - _e) * 0.5
         if _tg0 > _e and (_lv - _e) >= _hf and _sl0 < (_e + 1.5):
             _act["sl"] = round(_e + 1.5, 2)
