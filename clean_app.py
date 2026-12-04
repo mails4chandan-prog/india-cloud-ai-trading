@@ -106,7 +106,7 @@ def get_state():
         "free": 25000.0, "used": 0.0, "spot": 0.0, "pcr": 0.0,
         "ce": 0.0, "pe": 0.0, "ce_s": "-", "pe_s": "-", "ce_tok": "", "pe_tok": "",
         "oc": [], "candles": None, "cpr": {}, "active": None, "trades": 0, "tick_cnt": 0,
-        "mcx_cache": ("", "NATGASMINI"), "msg": "Cloud Ready — Real Brokerage (₹20+₹20) & GST Active"
+        "mcx_cache": {}, "last_sel": "", "msg": "Cloud Ready — Real Brokerage (₹20+₹20) & GST Active"
     }
     if os.path.isfile(STATE_FILE):
         try:
@@ -154,11 +154,12 @@ def calc_ind(df):
     return df, {"P": p}
 
 def fetch_realtime():
-    S["bal"] = round(25000.0 + sum(float(x.get("net_pnl", x.get("pnl", 0))) for x in (S["trades"].to_dict("records") if hasattr(S.get("trades"), "to_dict") else (S["trades"] if isinstance(S.get("trades"), list) else []))), 2)
+    _tl = S["trades"].to_dict("records") if hasattr(S.get("trades"), "to_dict") else (S["trades"] if isinstance(S.get("trades"), list) else [])
+    S["bal"] = round(25000.0 + sum(float(x.get("net_pnl", x.get("pnl", 0))) for x in _tl), 2)
     _n = ist_now(); _td = _n.strftime("%Y-%m-%d")
     if _n.weekday() < 5 and _n.hour == 8 and _n.minute == 45 and S.get("morn_sent") != _td:
-        send_tg(f"08:45 AM IST PRE-MARKET ALERT ({_td}): India Cloud AI Pro Ready on Render!"); S["morn_sent"] = _td
-    _th = [x for x in (S["trades"].to_dict("records") if hasattr(S.get("trades"), "to_dict") else (S["trades"] if isinstance(S.get("trades"), list) else [])) if str(x.get("date","")) == _td]
+        send_tg(f"08:45 AM IST PRE-MARKET ALERT ({_td}): India Cloud AI Pro Ready!"); S["morn_sent"] = _td
+    _th = [x for x in _tl if str(x.get("date","")) == _td]
     _sl_c = sum(1 for x in _th if "SL" in str(x.get("status","")))
     _tg_c = sum(1 for x in _th if "TARGET" in str(x.get("status","")))
     S["hard_locked"] = ((_sl_c >= 2 or _tg_c >= 1) and not S.get("manual_unlock_" + _td, False))
@@ -167,10 +168,10 @@ def fetch_realtime():
         _lv = float(_act.get("live", _e)); _hf = abs(_tg0 - _e) * 0.5
         if _tg0 > _e and (_lv - _e) >= _hf and _sl0 < (_e + 1.5):
             _act["sl"] = round(_e + 1.5, 2)
-            if not _act.get("trailed"): _act["trailed"] = True; send_tg(f"SL TRAILED TO BREAKEVEN: {_act.get('symbol','TRADE')} Safe SL = {_act.get('sl', _e)}")
+            if not _act.get("trailed"): _act["trailed"] = True; send_tg(f"SL TRAILED TO BREAKEVEN: {_act.get('symbol','TRADE')} Safe SL = {_act['sl']}")
         elif _tg0 < _e and (_e - _lv) >= _hf and _sl0 > (_e - 1.5):
             _act["sl"] = round(_e - 1.5, 2)
-            if not _act.get("trailed"): _act["trailed"] = True; send_tg(f"SL TRAILED TO BREAKEVEN: {_act.get('symbol','TRADE')} Safe SL = {_act.get('sl', _e)}")
+            if not _act.get("trailed"): _act["trailed"] = True; send_tg(f"SL TRAILED TO BREAKEVEN: {_act.get('symbol','TRADE')} Safe SL = {_act['sl']}")
 
     if not do_login(): return
     smart, now, sel, custom = S["smart"], ist_now(), S["selected"], S["custom_stock"].strip().upper()
