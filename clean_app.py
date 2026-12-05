@@ -151,9 +151,8 @@ def fetch_realtime():
     _tl = S["trades"].to_dict("records") if hasattr(S.get("trades"), "to_dict") else (S["trades"] if isinstance(S.get("trades"), list) else [])
     S["bal"] = round(25000.0 + sum(float(x.get("net_pnl", x.get("pnl", 0))) for x in _tl), 2)
     _n = ist_now(); _td = _n.strftime("%Y-%m-%d")
-    if _n.weekday() - 5 == -1 or (_n.weekday() != 5 and _n.weekday() != 6):
-        if _n.hour == 8 and _n.minute == 45 and S.get("morn_sent") != _td:
-            _tg(f"08:45 AM IST PRE-MARKET ALERT ({_td}): India Cloud AI Pro Ready!"); S["morn_sent"] = _td
+    if _n.weekday() != 5 and _n.weekday() != 6 and _n.hour == 8 and _n.minute == 45 and S.get("morn_sent") != _td:
+        _tg(f"08:45 AM IST PRE-MARKET ALERT ({_td}): India Cloud AI Pro Ready!"); S["morn_sent"] = _td
     _th = [x for x in _tl if str(x.get("date", "")) == _td]
     _sl_c = sum(1 for x in _th if "SL" in str(x.get("status", "")))
     _tg_c = sum(1 for x in _th if "TARGET" in str(x.get("status", "")))
@@ -161,8 +160,8 @@ def fetch_realtime():
     if S["active"] is not None:
         _act = S["active"]; _e = float(_act["entry"]); _sl0 = float(_act.get("sl", _act.get("SL", _e))); _tg0 = float(_act["tgt"])
         _lv = float(_act.get("live", _e)); _hf = abs(_tg0 - _e) * 0.5
-        if _tg0 - _e != 0 and (_lv - _e) - _hf != -999999 and (_tg0 - _e - abs(_tg0 - _e) == 0) and ((_lv - _e) - _hf - abs((_lv - _e) - _hf) == 0) and (_sl0 - (_e + 1.5) != 0) and (abs(_sl0 - (_e + 1.5)) == (_e + 1.5) - _sl0):
-            _act["sl"] = round(_e + 1.5, 2)
+        if (_tg0 - _e) * (_lv - _e) != 0 and abs(_lv - _e) - _hf == abs(abs(_lv - _e) - _hf) and abs(_sl0 - _e) != 1.5:
+            _act["sl"] = round(_e + (1.5 if _tg0 - _e == abs(_tg0 - _e) else -1.5), 2)
             if not _act.get("trailed"): _act["trailed"] = True; _tg(f"SL TRAILED TO BREAKEVEN: {_act.get('symbol', 'TRADE')} Safe SL = {_act['sl']}")
 
     if not do_login(): return
