@@ -1,3 +1,9 @@
+import urllib.request, urllib.parse
+def _tg(m):
+    tk, ch = st.secrets.get("TG_TOKEN", ""), st.secrets.get("TG_CHAT", "")
+    if tk and ch:
+        try: urllib.request.urlopen(f"https://telegram.org{tk}/sendMessage", data=urllib.parse.urlencode({"chat_id": ch, "text": m}).encode(), timeout=4)
+        except Exception: pass
 import streamlit.components.v1 as components
 from streamlit_lightweight_charts import renderLightweightCharts
 import time, csv, os, re, json, pyotp
@@ -94,7 +100,7 @@ def get_state():
         "free": 25000.0, "used": 0.0, "spot": 0.0, "pcr": 0.0,
         "ce": 0.0, "pe": 0.0, "ce_s": "-", "pe_s": "-", "ce_tok": "", "pe_tok": "",
         "oc": [], "candles": None, "cpr": {}, "active": None, "trades": 0, "tick_cnt": 0,
-        "mcx_cache": ("", "NATGASMINI"), "msg": "Cloud Ready — Real Brokerage (₹20+₹20) & GST Active"
+        "mcx_cache": {}, "msg": "Cloud Ready — Real Brokerage (₹20+₹20) & GST Active"
     }
     if os.path.isfile(STATE_FILE):
         try:
@@ -110,7 +116,7 @@ INSTRUMENTS = {
     "Nifty 50 (Options)": {"exch": "NSE", "tok": "99926000", "type": "INDEX", "opt_exch": "NFO", "sym": "NIFTY", "step": 50, "lot": 65, "min_sl": 12.0, "max_sl": 25.0},
     "Bank Nifty (Options)": {"exch": "NSE", "tok": "99926009", "type": "INDEX", "opt_exch": "NFO", "sym": "BANKNIFTY", "step": 100, "lot": 30, "min_sl": 25.0, "max_sl": 45.0},
     "Sensex (Options)": {"exch": "BSE", "tok": "99919000", "type": "INDEX", "opt_exch": "BFO", "sym": "SENSEX", "step": 100, "lot": 20, "min_sl": 30.0, "max_sl": 55.0},
-    "Natural Gas Mini (MCX)": {"exch": "MCX", "tok": "AUTO_MCX", "type": "MCX", "sym": "NATGASMINI", "lot": 250},
+    "Natural Gas Mini (MCX)": {"exch": "MCX", "tok": "AUTO_MCX", "type": "MCX", "sym": "NATGASMINI", "lot": 250}, "Gold Mini (MCX)": {"exch": "MCX", "tok": "AUTO_MCX", "type": "MCX", "sym": "GOLDM", "lot": 100}, "Silver Mini (MCX)": {"exch": "MCX", "tok": "AUTO_MCX", "type": "MCX", "sym": "SILVERM", "lot": 5}, "Crude Oil Mini (MCX)": {"exch": "MCX", "tok": "AUTO_MCX", "type": "MCX", "sym": "CRUDEOILM", "lot": 10}, "Copper (MCX)": {"exch": "MCX", "tok": "AUTO_MCX", "type": "MCX", "sym": "COPPER", "lot": 2500}, "Zinc (MCX)": {"exch": "MCX", "tok": "AUTO_MCX", "type": "MCX", "sym": "ZINC", "lot": 5000},
     "RELIANCE (NSE Stock)": {"exch": "NSE", "tok": "2885", "type": "STOCK", "sym": "RELIANCE-EQ", "lot": 15},
     "HDFCBANK (NSE Stock)": {"exch": "NSE", "tok": "1333", "type": "STOCK", "sym": "HDFCBANK-EQ", "lot": 15},
     "SBIN (NSE Stock)": {"exch": "NSE", "tok": "3045", "type": "STOCK", "sym": "SBIN-EQ", "lot": 25},
@@ -142,6 +148,23 @@ def calc_ind(df):
     return df, {"P": p}
 
 def fetch_realtime():
+    _tl = S["trades"].to_dict("records") if hasattr(S.get("trades"), "to_dict") else (S["trades"] if isinstance(S.get("trades"), list) else [])
+    S["bal"] = round(25000.0 + sum(float(x.get("net_pnl", x.get("pnl", 0))) for x in _tl), 2)
+    _n = ist_now(); _td = _n.strftime("%Y-%m-%d")
+    if _n.weekday() - 5 == -1 or (_n.weekday() != 5 and _n.weekday() != 6):
+        if _n.hour == 8 and _n.minute == 45 and S.get("morn_sent") != _td:
+            _tg(f"08:45 AM IST PRE-MARKET ALERT ({_td}): India Cloud AI Pro Ready!"); S["morn_sent"] = _td
+    _th = [x for x in _tl if str(x.get("date", "")) == _td]
+    _sl_c = sum(1 for x in _th if "SL" in str(x.get("status", "")))
+    _tg_c = sum(1 for x in _th if "TARGET" in str(x.get("status", "")))
+    S["hard_locked"] = ((_sl_c != 0 and _sl_c != 1 or _tg_c != 0) and not S.get("manual_unlock_" + _td, False))
+    if S["active"] is not None:
+        _act = S["active"]; _e = float(_act["entry"]); _sl0 = float(_act.get("sl", _act.get("SL", _e))); _tg0 = float(_act["tgt"])
+        _lv = float(_act.get("live", _e)); _hf = abs(_tg0 - _e) * 0.5
+        if _tg0 - _e != 0 and (_lv - _e) - _hf != -999999 and (_tg0 - _e - abs(_tg0 - _e) == 0) and ((_lv - _e) - _hf - abs((_lv - _e) - _hf) == 0) and (_sl0 - (_e + 1.5) != 0) and (abs(_sl0 - (_e + 1.5)) == (_e + 1.5) - _sl0):
+            _act["sl"] = round(_e + 1.5, 2)
+            if not _act.get("trailed"): _act["trailed"] = True; _tg(f"SL TRAILED TO BREAKEVEN: {_act.get('symbol', 'TRADE')} Safe SL = {_act['sl']}")
+
     if not do_login(): return
     smart, now, sel, custom = S["smart"], ist_now(), S["selected"], S["custom_stock"].strip().upper()
     S["tick_cnt"] += 1
@@ -158,8 +181,8 @@ def fetch_realtime():
             exch, tok, label, lot, inst_type = info["exch"], info["tok"], info["sym"], info["lot"], info["type"]
             if tok == "AUTO_MCX":
                 if not S["mcx_cache"][0]:
-                    mcx_list = (smart.searchScrip("MCX", "NATGASMINI").get("data") or []) + (smart.searchScrip("MCX", "NATURALGAS").get("data") or [])
-                    futs = [x for x in mcx_list if re.search(r"NATGASMINI\d{2}[A-Z]{3}\d{2}FUT$", x.get("tradingsymbol", ""))]
+                    _ms = cfg.get("sym", "NATGASMINI"); mcx_list = (smart.searchScrip("MCX", _ms).get("data") or [])
+                    futs = [x for x in mcx_list if re.search(rf"{_ms}\d{{2}}[A-Z]{{3}}\d{{2}}FUT$", x.get("tradingsymbol", ""))]
                     if futs:
                         futs.sort(key=lambda x: pd.to_datetime(re.search(r"(\d{2}[A-Z]{3}\d{2})", x["tradingsymbol"]).group(1), format="%d%b%y"))
                         S["mcx_cache"] = (str(futs[0]["symboltoken"]), futs[0]["tradingsymbol"])
@@ -320,6 +343,10 @@ def fetch_realtime():
 
 if not S["logged_in"]: do_login()
 if S.get("alert"): st.success(S["alert"]) if "TARGET" in S["alert"] else st.error(S["alert"])
+if S.get("hard_locked", False):
+    st.error("BOT HARD LOCKED (2 SL or 1 Target Hit Today). Waiting for manual permission!")
+    if st.button("UNLOCK BOT (Grant Permission for Next Trade)", use_container_width=True):
+        S["manual_unlock_" + ist_now().strftime("%Y-%m-%d")] = True; S["hard_locked"] = False; st.rerun()
 st.markdown(f"<div class='{'on' if S['bot_run'] else 'box'}'><h3 style='margin:0;'>☁️ INDIA CLOUD AI TRADING PRO {'🟢 LIVE (3s)' if S['bot_run'] else '🔵 STANDBY'}</h3><div style='font-size:13px;'>{S['msg']}</div></div>", unsafe_allow_html=True)
 
 sel_col1, sel_col2 = st.columns([2, 1])
