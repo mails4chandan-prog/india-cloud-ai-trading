@@ -199,7 +199,7 @@ def fetch_realtime():
 
     if (S["candles"] is None or S["tick_cnt"] % 5 == 1) and tok:
         try:
-            c = smart.getCandleData({"exchange": exch, "symboltoken": tok, "interval": st.session_state.get("tf",st.session_state.get("tf","FIVE_MINUTE")), "fromdate": (now - timedelta(days=4)).strftime("%Y-%m-%d 09:00"), "todate": now.strftime("%Y-%m-%d %H:%M")})
+            c = smart.getCandleData({"exchange": exch, "symboltoken": tok, "interval": st.session_state.get("tf",st.session_state.get("tf","FIVE_MINUTE")), "fromdate": (now - timedelta(days=8)).strftime("%Y-%m-%d 09:00"), "todate": now.strftime("%Y-%m-%d %H:%M")})
             if c and c.get("data"):
                 cdf, cpr = calc_ind(pd.DataFrame(c["data"], columns=["Time","Open","High","Low","Close","Vol"]))
                 S["candles"], S["cpr"] = cdf.tail(75).reset_index(drop=True), cpr
@@ -448,4 +448,4 @@ with t3:
             components.html("<script>try{let c=new (window.AudioContext||window.webkitAudioContext)();[880,659,523].forEach((f,i)=>{let o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=f;o.connect(g);g.connect(c.destination);o.start(c.currentTime+i*0.2);o.stop(c.currentTime+i*0.2+0.35);});}catch(e){}</script>", height=0)
 
     if S["bot_run"]:
-        time.sleep(3); fetch_realtime(); st.rerun()
+        time.sleep(8); fetch_realtime(); st.rerun()
