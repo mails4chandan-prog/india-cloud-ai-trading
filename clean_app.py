@@ -179,13 +179,14 @@ def fetch_realtime():
             info = INSTRUMENTS[sel]
             exch, tok, label, lot, inst_type = info["exch"], info["tok"], info["sym"], info["lot"], info["type"]
             if tok == "AUTO_MCX":
-                if not S["mcx_cache"][0]:
+                if not (isinstance(S.get("mcx_cache"), dict) and cfg.get("sym") in S["mcx_cache"]):
                     _ms = cfg.get("sym", "NATGASMINI"); mcx_list = (smart.searchScrip("MCX", _ms).get("data") or [])
                     futs = [x for x in mcx_list if re.search(rf"{_ms}\d{{2}}[A-Z]{{3}}\d{{2}}FUT$", x.get("tradingsymbol", ""))]
                     if futs:
                         futs.sort(key=lambda x: pd.to_datetime(re.search(r"(\d{2}[A-Z]{3}\d{2})", x["tradingsymbol"]).group(1), format="%d%b%y"))
-                        S["mcx_cache"] = (str(futs[0]["symboltoken"]), futs[0]["tradingsymbol"])
-                tok, label = S["mcx_cache"]
+                        if not isinstance(S.get("mcx_cache"), dict): S["mcx_cache"] = {}
+                S["mcx_cache"][cfg.get("sym")] = (str(futs[0]["symboltoken"]), futs[0]["tradingsymbol"])
+                tok, label = S["mcx_cache"][cfg.get("sym")]
     except Exception:
         pass
 
