@@ -100,7 +100,6 @@ def get_state():
         "free": 25000.0, "used": 0.0, "spot": 0.0, "pcr": 0.0,
         "ce": 0.0, "pe": 0.0, "ce_s": "-", "pe_s": "-", "ce_tok": "", "pe_tok": "",
         "oc": [], "candles": None, "cpr": {}, "active": None, "trades": 0, "tick_cnt": 0,
-        "mcx_cache": ("", "NATGASMINI"), "msg": "Cloud Ready — Real Brokerage (₹20+₹20) & GST Active"
     }
     if os.path.isfile(STATE_FILE):
         try:
@@ -116,7 +115,6 @@ INSTRUMENTS = {
     "Nifty 50 (Options)": {"exch": "NSE", "tok": "99926000", "type": "INDEX", "opt_exch": "NFO", "sym": "NIFTY", "step": 50, "lot": 65, "min_sl": 12.0, "max_sl": 25.0},
     "Bank Nifty (Options)": {"exch": "NSE", "tok": "99926009", "type": "INDEX", "opt_exch": "NFO", "sym": "BANKNIFTY", "step": 100, "lot": 30, "min_sl": 25.0, "max_sl": 45.0},
     "Sensex (Options)": {"exch": "BSE", "tok": "99919000", "type": "INDEX", "opt_exch": "BFO", "sym": "SENSEX", "step": 100, "lot": 20, "min_sl": 30.0, "max_sl": 55.0},
-    "Natural Gas Mini (MCX)": {"exch": "MCX", "tok": "AUTO_MCX", "type": "MCX", "sym": "NATGASMINI", "lot": 250},
     "RELIANCE (NSE Stock)": {"exch": "NSE", "tok": "2885", "type": "STOCK", "sym": "RELIANCE-EQ", "lot": 15},
     "HDFCBANK (NSE Stock)": {"exch": "NSE", "tok": "1333", "type": "STOCK", "sym": "HDFCBANK-EQ", "lot": 15},
     "SBIN (NSE Stock)": {"exch": "NSE", "tok": "3045", "type": "STOCK", "sym": "SBIN-EQ", "lot": 25},
@@ -179,13 +177,8 @@ def fetch_realtime():
             info = INSTRUMENTS[sel]
             exch, tok, label, lot, inst_type = info["exch"], info["tok"], info["sym"], info["lot"], info["type"]
             if tok == "AUTO_MCX":
-                if not S["mcx_cache"][0]:
-                    mcx_list = (smart.searchScrip("MCX", "NATGASMINI").get("data") or []) + (smart.searchScrip("MCX", "NATURALGAS").get("data") or [])
-                    futs = [x for x in mcx_list if re.search(r"NATGASMINI\d{2}[A-Z]{3}\d{2}FUT$", x.get("tradingsymbol", ""))]
                     if futs:
                         futs.sort(key=lambda x: pd.to_datetime(re.search(r"(\d{2}[A-Z]{3}\d{2})", x["tradingsymbol"]).group(1), format="%d%b%y"))
-                        S["mcx_cache"] = (str(futs[0]["symboltoken"]), futs[0]["tradingsymbol"])
-                tok, label = S["mcx_cache"]
     except Exception:
         pass
 
