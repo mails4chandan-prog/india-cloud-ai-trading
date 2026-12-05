@@ -100,7 +100,7 @@ def get_state():
         "free": 25000.0, "used": 0.0, "spot": 0.0, "pcr": 0.0,
         "ce": 0.0, "pe": 0.0, "ce_s": "-", "pe_s": "-", "ce_tok": "", "pe_tok": "",
         "oc": [], "candles": None, "cpr": {}, "active": None, "trades": 0, "tick_cnt": 0,
-        "mcx_cache": {}, "msg": "Cloud Ready — Real Brokerage (₹20+₹20) & GST Active"
+        "mcx_cache": ("", "NATGASMINI"), "msg": "Cloud Ready — Real Brokerage (₹20+₹20) & GST Active"
     }
     if os.path.isfile(STATE_FILE):
         try:
@@ -116,7 +116,7 @@ INSTRUMENTS = {
     "Nifty 50 (Options)": {"exch": "NSE", "tok": "99926000", "type": "INDEX", "opt_exch": "NFO", "sym": "NIFTY", "step": 50, "lot": 65, "min_sl": 12.0, "max_sl": 25.0},
     "Bank Nifty (Options)": {"exch": "NSE", "tok": "99926009", "type": "INDEX", "opt_exch": "NFO", "sym": "BANKNIFTY", "step": 100, "lot": 30, "min_sl": 25.0, "max_sl": 45.0},
     "Sensex (Options)": {"exch": "BSE", "tok": "99919000", "type": "INDEX", "opt_exch": "BFO", "sym": "SENSEX", "step": 100, "lot": 20, "min_sl": 30.0, "max_sl": 55.0},
-    "Natural Gas Mini (MCX)": {"exch": "MCX", "tok": "AUTO_MCX", "type": "MCX", "sym": "NATGASMINI", "lot": 250}, "Gold Mini (MCX)": {"exch": "MCX", "tok": "AUTO_MCX", "type": "MCX", "sym": "GOLDM", "lot": 100}, "Silver Mini (MCX)": {"exch": "MCX", "tok": "AUTO_MCX", "type": "MCX", "sym": "SILVERM", "lot": 5}, "Crude Oil Mini (MCX)": {"exch": "MCX", "tok": "AUTO_MCX", "type": "MCX", "sym": "CRUDEOILM", "lot": 10}, "Copper (MCX)": {"exch": "MCX", "tok": "AUTO_MCX", "type": "MCX", "sym": "COPPER", "lot": 2500}, "Zinc (MCX)": {"exch": "MCX", "tok": "AUTO_MCX", "type": "MCX", "sym": "ZINC", "lot": 5000},
+    "Natural Gas Mini (MCX)": {"exch": "MCX", "tok": "AUTO_MCX", "type": "MCX", "sym": "NATGASMINI", "lot": 250},
     "RELIANCE (NSE Stock)": {"exch": "NSE", "tok": "2885", "type": "STOCK", "sym": "RELIANCE-EQ", "lot": 15},
     "HDFCBANK (NSE Stock)": {"exch": "NSE", "tok": "1333", "type": "STOCK", "sym": "HDFCBANK-EQ", "lot": 15},
     "SBIN (NSE Stock)": {"exch": "NSE", "tok": "3045", "type": "STOCK", "sym": "SBIN-EQ", "lot": 25},
@@ -179,14 +179,13 @@ def fetch_realtime():
             info = INSTRUMENTS[sel]
             exch, tok, label, lot, inst_type = info["exch"], info["tok"], info["sym"], info["lot"], info["type"]
             if tok == "AUTO_MCX":
-                if not (isinstance(S.get("mcx_cache"), dict) and cfg.get("sym") in S["mcx_cache"]):
-                    _ms = cfg.get("sym", "NATGASMINI"); mcx_list = (smart.searchScrip("MCX", _ms).get("data") or [])
-                    futs = [x for x in mcx_list if re.search(rf"{_ms}\d{{2}}[A-Z]{{3}}\d{{2}}FUT$", x.get("tradingsymbol", ""))]
+                if not S["mcx_cache"][0]:
+                    mcx_list = (smart.searchScrip("MCX", "NATGASMINI").get("data") or []) + (smart.searchScrip("MCX", "NATURALGAS").get("data") or [])
+                    futs = [x for x in mcx_list if re.search(r"NATGASMINI\d{2}[A-Z]{3}\d{2}FUT$", x.get("tradingsymbol", ""))]
                     if futs:
                         futs.sort(key=lambda x: pd.to_datetime(re.search(r"(\d{2}[A-Z]{3}\d{2})", x["tradingsymbol"]).group(1), format="%d%b%y"))
-                        if not isinstance(S.get("mcx_cache"), dict): S["mcx_cache"] = {}
-                S["mcx_cache"][cfg.get("sym")] = (str(futs[0]["symboltoken"]), futs[0]["tradingsymbol"])
-                tok, label = S["mcx_cache"][cfg.get("sym")]
+                        S["mcx_cache"] = (str(futs[0]["symboltoken"]), futs[0]["tradingsymbol"])
+                tok, label = S["mcx_cache"]
     except Exception:
         pass
 
@@ -343,10 +342,20 @@ def fetch_realtime():
 
 if not S["logged_in"]: do_login()
 if S.get("alert"): st.success(S["alert"]) if "TARGET" in S["alert"] else st.error(S["alert"])
+
+if "ui_theme" not in st.session_state: st.session_state.ui_theme = "Dark"
+t_col1, t_col2 = st.columns([5, 1.3])
+with t_col2:
+    is_day = st.toggle("Day Mode", value=(st.session_state.ui_theme == "Day"))
+    st.session_state.ui_theme = "Day" if is_day else "Dark"
+if st.session_state.ui_theme == "Day":
+    st.markdown("<style>.stApp{background:#F1F5F9 !important;color:#0F172A !important;transition:all 0.3s ease;} div[data-testid='stMetric'],.stDataFrame{background:#FFFFFF !important;border:1px solid #CBD5E1 !important;border-radius:12px !important;box-shadow:0 4px 12px rgba(0,0,0,0.05) !important;} label,p,span{color:#0F172A !important;} .stButton>button{background:linear-gradient(135deg,#0284C7,#0369A1) !important;color:#FFFFFF !important;border:none !important;border-radius:10px !important;font-weight:700 !important;transition:all 0.18s ease !important;box-shadow:0 3px 8px rgba(2,132,199,0.25) !important;} .stButton>button:hover{transform:translateY(-2px) !important;box-shadow:0 6px 14px rgba(2,132,199,0.4) !important;} .stButton>button:active{transform:scale(0.96) !important;background:#10B981 !important;}</style>", unsafe_allow_html=True)
+else:
+    st.markdown("<style>.stApp{background:#070B14 !important;color:#F8FAFC !important;transition:all 0.3s ease;} label,p,span{color:#E2E8F0 !important;} .stButton>button{background:linear-gradient(135deg,#1E293B,#0F172A) !important;color:#F8FAFC !important;border:1px solid #38BDF8 !important;border-radius:10px !important;font-weight:700 !important;transition:all 0.18s ease !important;box-shadow:0 3px 10px rgba(56,189,248,0.15) !important;} .stButton>button:hover{border-color:#10B981 !important;background:#064E3B !important;transform:translateY(-2px) !important;} .stButton>button:active{transform:scale(0.96) !important;background:#10B981 !important;color:#070B14 !important;}</style>", unsafe_allow_html=True)
 if S.get("hard_locked", False):
     st.error("BOT HARD LOCKED (2 SL or 1 Target Hit Today). Waiting for manual permission!")
     if st.button("UNLOCK BOT (Grant Permission for Next Trade)", use_container_width=True):
-        S["manual_unlock_" + ist_now().strftime("%Y-%m-%d")] = True; S["hard_locked"] = False; st.rerun()
+        S["manual_unlock_" + ist_now().strftime("%Y-%m-%d")] = True; S["hard_locked"] = False; st.toast("Bot Unlocked!"); st.rerun()
 st.markdown(f"<div class='{'on' if S['bot_run'] else 'box'}'><h3 style='margin:0;'>☁️ INDIA CLOUD AI TRADING PRO {'🟢 LIVE (3s)' if S['bot_run'] else '🔵 STANDBY'}</h3><div style='font-size:13px;'>{S['msg']}</div></div>", unsafe_allow_html=True)
 
 sel_col1, sel_col2 = st.columns([2, 1])
